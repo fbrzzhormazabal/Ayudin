@@ -6,7 +6,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 // For development purposes, you can set it here, but for production,
 // consider using environment variables or a secure storage solution
 // TODO: Replace with your actual OpenAI API key
-const OPENAI_API_KEY = 'sk-';
+const OPENAI_API_KEY = '';
 
 /**
  * Service for interacting with OpenAI APIs

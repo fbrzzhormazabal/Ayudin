@@ -1,0 +1,97 @@
+@startuml Ayudin App - State Management
+
+!theme plain
+skinparam backgroundColor transparent
+skinparam DefaultFontName Arial
+skinparam StateBackgroundColor #F8F8F8
+skinparam StateBorderColor #BBBBBB
+skinparam StateEndColor #FF6B6B
+skinparam StateStartColor #FF9F4A
+skinparam ArrowColor #666666
+skinparam shadowing false
+
+title Ayudin App - Transcription State Management
+
+' State definitions
+[*] --> Idle : Inicialización app
+
+state Idle {
+  state "Esperando al usuario" as WaitingUser
+  state "Mostrar \"Tocar para hablar\"" as IdlePrompt
+  state "Botón naranja pulsante" as IdleButton
+  
+  WaitingUser --> IdlePrompt
+  WaitingUser --> IdleButton
+  
+  IdleButton : Botón de grabación listo
+}
+
+state "Solicitando permisos" as RequestingPermissions
+state "Permisos denegados" as PermissionDenied
+state "Error de grabación" as RecordingError
+
+state Recording {
+  state "Grabando audio" as RecordingAudio
+  state "Mostrar \"Tocar para parar\"" as RecordingPrompt
+  state "Botón rojo pulsante" as RecordingButton
+  
+  RecordingAudio --> RecordingPrompt
+  RecordingAudio --> RecordingButton
+  
+  RecordingPrompt : Feedback visual al usuario
+}
+
+state Processing {
+  state "Procesando audio" as ProcessingAudio
+  state "Enviando a OpenAI API" as SendingToAPI
+  state "Esperando respuesta API" as WaitingAPI
+  state "Mostrar \"Procesando audio...\"" as ProcessingPrompt
+  
+  ProcessingAudio --> SendingToAPI
+  SendingToAPI --> WaitingAPI
+  ProcessingAudio --> ProcessingPrompt
+  
+  ProcessingPrompt : Indicador de actividad
+}
+
+state RateLimited {
+  state "API devuelve error 429" as RateLimit429
+  state "Cooldown timer activo" as CooldownActive
+  state "Botón desactivado" as ButtonDisabled
+  state "Mostrar contador" as CooldownCounter
+  
+  RateLimit429 --> CooldownActive
+  CooldownActive --> ButtonDisabled
+  CooldownActive --> CooldownCounter
+  
+  CooldownCounter : Muestra tiempo restante
+}
+
+state DisplayingTranscription {
+  state "Mostrar texto transcrito" as ShowingText
+  state "Botón refrescar disponible" as RefreshButton
+  
+  ShowingText --> RefreshButton
+}
+
+' Transitions
+Idle --> RequestingPermissions : App inicia
+RequestingPermissions --> PermissionDenied : Permisos rechazados
+RequestingPermissions --> Idle : Permisos concedidos
+
+Idle --> Recording : Usuario presiona botón
+Recording --> ProcessingError : Error al detener
+Recording --> Processing : Usuario detiene grabación
+
+Processing --> RateLimited : Error 429 (rate limit)
+Processing --> DisplayingTranscription : Transcripción exitosa
+Processing --> ProcessingError : Otro error API
+
+RateLimited --> Idle : Cooldown termina
+
+DisplayingTranscription --> Idle : Usuario presiona refrescar
+
+ProcessingError --> Idle : Usuario reconoce error
+PermissionDenied --> Idle : Usuario reconoce alerta
+
+@enduml

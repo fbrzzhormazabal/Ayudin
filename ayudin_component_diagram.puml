@@ -1,0 +1,108 @@
+@startuml Ayudin App - Component Diagram
+
+' Style and theme configuration
+!theme plain
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam backgroundColor transparent
+skinparam ArrowColor #666666
+skinparam ComponentBackgroundColor #F8F8F8
+skinparam PackageBackgroundColor #FEFEFE
+skinparam ComponentBorderColor #BBBBBB
+skinparam PackageBorderColor #DDDDDD
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+' Title
+title Ayudin App - Component Architecture
+
+' Components definition
+package "App (Expo Router)" {
+  component "_layout.tsx" as AppLayout
+  component "modal.tsx" as Modal
+  
+  package "(tabs)" {
+    component "_layout.tsx" as TabsLayout
+    component "index.tsx" as HomeScreen
+    component "explore.tsx" as ExploreScreen
+  }
+}
+
+package "Components" {
+  component "record-button.tsx" as RecordButton
+  component "home-button.tsx" as HomeButton
+  component "datetime-battery.tsx" as DateTimeBattery
+  component "instruction-section.tsx" as InstructionSection
+  component "splash-screen.tsx" as SplashScreen
+
+  package "UI" {
+    component "icon-symbol.tsx" as IconSymbol
+    component "collapsible.tsx" as Collapsible
+  }
+}
+
+package "Services" {
+  component "openai.ts" as OpenAIService
+}
+
+package "External APIs" {
+  [OpenAI Whisper API] as WhisperAPI
+}
+
+package "Libraries" {
+  component "expo-av" as ExpoAV
+  component "expo-file-system" as FileSystem
+  component "expo-haptics" as Haptics
+  component "axios" as Axios
+}
+
+package "Hooks" {
+  component "use-color-scheme.ts" as UseColorScheme
+  component "use-theme-color.ts" as UseThemeColor
+}
+
+' Define relationships
+
+' App structure relationships
+AppLayout --> SplashScreen : uses
+AppLayout --> TabsLayout : renders
+TabsLayout --> HomeScreen : routes to
+TabsLayout --> ExploreScreen : routes to
+
+' Home screen component relationships
+HomeScreen --> RecordButton : includes
+HomeScreen --> HomeButton : includes
+HomeScreen --> DateTimeBattery : includes
+HomeScreen --> InstructionSection : includes
+HomeScreen --> OpenAIService : calls
+
+' Library dependencies
+HomeScreen --> ExpoAV : uses for recording
+HomeScreen --> FileSystem : uses for file handling
+HomeScreen --> Haptics : uses for feedback
+OpenAIService --> Axios : uses for HTTP requests
+OpenAIService --> FileSystem : uses for file info
+OpenAIService --> WhisperAPI : sends requests to
+
+' Component theming
+TabsLayout --> UseColorScheme : uses
+TabsLayout --> IconSymbol : uses
+RecordButton --> Haptics : uses
+
+' Note on the main functionality
+note bottom of HomeScreen
+  The main screen handles:
+  - Audio recording
+  - Transcription display
+  - User interaction
+end note
+
+note bottom of OpenAIService
+  Handles API communication:
+  - Sends audio to Whisper API
+  - Processes transcription results
+  - Error handling & retries
+end note
+
+@enduml

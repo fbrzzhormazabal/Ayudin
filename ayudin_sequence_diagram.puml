@@ -1,0 +1,79 @@
+@startuml Ayudin App - Transcription Sequence Diagram
+
+!theme plain
+skinparam backgroundColor transparent
+skinparam DefaultFontName Arial
+skinparam SequenceMessageAlignment center
+skinparam SequenceGroupBodyBackgroundColor #FEFEFE
+skinparam SequenceGroupBorderColor #DDDDDD
+skinparam SequenceGroupBorderThickness 1
+skinparam ParticipantBackgroundColor #F8F8F8
+skinparam ParticipantBorderColor #BBBBBB
+skinparam SequenceLifeLineBorderColor #DDDDDD
+skinparam SequenceLifeLineBackgroundColor #FEFEFE
+
+title Ayudin App - Speech Transcription Flow
+
+' Define participants
+actor "Usuario" as User
+participant "HomeScreen\n(index.tsx)" as HomeScreen
+participant "RecordButton" as RecordButton
+participant "Audio API\n(expo-av)" as AudioAPI
+participant "OpenAIService" as OpenAIService
+participant "FileSystem" as FileSystem
+participant "OpenAI Whisper API" as WhisperAPI
+participant "UI Components" as UI
+
+' Sequence
+autonumber
+User -> HomeScreen: Inicia la app
+HomeScreen -> AudioAPI: Solicita permisos de micrófono
+AudioAPI --> HomeScreen: Permisos concedidos
+HomeScreen -> RecordButton: Render botón grabación
+HomeScreen -> UI: Render área de transcripción
+
+group Grabación de audio
+    User -> RecordButton: Toca para iniciar grabación
+    RecordButton -> HomeScreen: handleRecordingPress()
+    HomeScreen -> AudioAPI: startRecording()
+    HomeScreen -> RecordButton: setIsRecording(true)
+    HomeScreen -> UI: Muestra "Te estoy escuchando..."
+    note right of AudioAPI: Audio se graba en el dispositivo
+    User -> RecordButton: Toca para detener grabación
+    RecordButton -> HomeScreen: handleRecordingPress()
+    HomeScreen -> AudioAPI: stopRecording()
+    HomeScreen -> RecordButton: setIsRecording(false)
+    HomeScreen -> UI: Muestra "Procesando audio..."
+    AudioAPI --> HomeScreen: Devuelve URI del archivo de audio
+end
+
+group Transcripción con OpenAI Whisper
+    HomeScreen -> OpenAIService: transcribeAudio(audioUri)
+    OpenAIService -> FileSystem: getInfoAsync(audioUri)
+    FileSystem --> OpenAIService: Información del archivo
+    
+    alt Retry Logic
+        OpenAIService -> WhisperAPI: POST /audio/transcriptions
+        note right: Intento 1
+        WhisperAPI --> OpenAIService: Rate limit error (429)
+        OpenAIService -> OpenAIService: Espera con backoff exponencial
+        OpenAIService -> WhisperAPI: POST /audio/transcriptions
+        note right: Intento 2
+        WhisperAPI --> OpenAIService: Transcripción exitosa
+    end
+    
+    OpenAIService -> FileSystem: deleteAsync(audioUri)
+    note right: Limpieza del archivo temporal
+    OpenAIService --> HomeScreen: Texto transcrito
+end
+
+group Presentación de resultados
+    HomeScreen -> UI: setTranscription(texto)
+    HomeScreen -> UI: Muestra texto en área de transcripción
+    User -> HomeButton: Presiona botón "Refrescar"
+    HomeButton -> HomeScreen: handleHomePress()
+    HomeScreen -> UI: setTranscription(null)
+    HomeScreen -> UI: Reinicia UI para nueva grabación
+end
+
+@enduml
